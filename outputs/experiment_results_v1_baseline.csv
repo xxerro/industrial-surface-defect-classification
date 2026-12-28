@@ -1,0 +1,7 @@
+experiment,mode,architecture,optimizer,best_epoch,val_f1,val_roc_auc,test_accuracy,test_precision,test_recall,test_f1,test_roc_auc
+Exp1_Raw_MLP2_Adam,raw,"[64, 32]",Adam,4,0.2051,0.4792,0.4991,0.1347,0.5634,0.2174,0.5251
+Exp2_Enh_MLP2_Adam,enhanced,"[64, 32]",Adam,26,0.25,0.6452,0.7078,0.2096,0.493,0.2941,0.6469
+Exp3_Enh_MLP1_Adam,enhanced,[64],Adam,55,0.2727,0.7184,0.76,0.2657,0.5352,0.3551,0.6936
+Exp4_Enh_MLP3_Adam,enhanced,"[128, 64, 32]",Adam,16,0.2182,0.5979,0.5826,0.1435,0.4789,0.2208,0.5664
+Exp5_Enh_MLP2_SGD,enhanced,"[64, 32]",SGD,44,0.4255,0.8018,0.7513,0.25,0.507,0.3349,0.7097
+Exp6_Raw_MLP2_SGD,raw,"[64, 32]",SGD,4,0.2268,0.553,0.32,0.1262,0.7606,0.2164,0.5327
