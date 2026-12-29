@@ -42,17 +42,16 @@ def find_split_dirs(raw_dir: Path) -> dict[str, Path]:
     return found
 
 
-def parse_labels_file(split_dir: Path, original_split: str) -> list[dict]:
-    """Parse DAGM 2007 Labels.txt and verify image integrity."""
+def iter_dagm_labels(split_dir: Path):
+    """Yield item ID, binary label, image path, and mask filename."""
     label_dir = split_dir / "Label"
     labels_txt = label_dir / "Labels.txt"
-    records = []
 
     with open(labels_txt, "r", encoding="utf-8") as f:
         lines = [line.strip() for line in f if line.strip()]
 
     # First line in DAGM 2007 Labels.txt is a single header number (e.g., '1')
-    data_lines = lines[1:] if len(lines[0].split()) == 1 else lines
+    data_lines = lines[1:] if lines and len(lines[0].split()) == 1 else lines
 
     for line in data_lines:
         parts = line.split()
@@ -68,6 +67,14 @@ def parse_labels_file(split_dir: Path, original_split: str) -> list[dict]:
         if not img_path.exists():
             raise FileNotFoundError(f"Missing image file: {img_path}")
 
+        yield item_id, label, img_path, mask_filename
+
+
+def parse_labels_file(split_dir: Path, original_split: str) -> list[dict]:
+    """Parse DAGM 2007 Labels.txt and verify image integrity."""
+    label_dir = split_dir / "Label"
+    records = []
+    for item_id, label, img_path, mask_filename in iter_dagm_labels(split_dir):
         img = read_gray_image(img_path)
         h, w = img.shape[:2]
 

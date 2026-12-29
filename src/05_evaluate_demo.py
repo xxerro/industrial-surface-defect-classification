@@ -70,6 +70,12 @@ def predict_probs(model: torch.nn.Module, X_scaled: np.ndarray) -> np.ndarray:
         return model(tensor_x).numpy()
 
 
+def extract_checkpoint_features(processed: np.ndarray, ckpt: dict) -> np.ndarray:
+    """Extract image features in the exact order expected by the checkpoint."""
+    features = feat_mod.extract_all_features(processed)
+    return np.array([features[name] for name in ckpt["feature_cols"]], dtype=np.float32)
+
+
 def map_feature_category(feature_name: str) -> str:
     """Map each handcrafted feature name to its course domain category."""
     if feature_name.startswith(("int_", "dog_", "morph_")):
@@ -384,10 +390,8 @@ def run_live_single_image_demo(image_path_str: str, show_window: bool = True) ->
 
     raw_img = prep.read_gray_image(img_path)
     processed = prep.preprocess_image(raw_img, mode=ckpt["mode"])
-    feats_dict = feat_mod.extract_all_features(processed)
-
     feature_cols = ckpt["feature_cols"]
-    x_vec = np.array([[feats_dict[c] for c in feature_cols]], dtype=np.float32)
+    x_vec = extract_checkpoint_features(processed, ckpt)[None, :]
     x_scaled = scale_features(x_vec, ckpt)
 
     prob = float(predict_probs(model, x_scaled)[0])
