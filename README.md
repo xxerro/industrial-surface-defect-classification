@@ -79,3 +79,17 @@ python src/06_evaluate_cross_class.py --classes 2 3
 Use `--data-root` for an external dataset location and `--output` for a custom CSV path. The evaluator supports Class2 through Class10 and reads only the official Test split for each requested class. It uses the saved Class1 preprocessing mode, feature order, scaler, model weights, and decision threshold (0.5 for the bundled checkpoint). No additional classes are used to fit parameters or tune the threshold.
 
 The default CSV at `outputs/cross_class_results.csv` reports one row per test domain with sample counts, accuracy, precision, defect recall, F1, ROC-AUC, average precision, and confusion counts. These are cross-domain scores on synthetic textures.
+
+### Measured cross-class results
+
+All three test splits contain 575 images. The same frozen `Exp1_Raw_MLP2_Adam` checkpoint and 0.50 decision threshold were used throughout. Class1 was rescored from its saved test features. Class2 and Class3 features were extracted from the test images in the [Kaggle DAGM mirror](https://www.kaggle.com/datasets/mhskjelvareid/dagm-2007-competition-dataset-optical-inspection).
+
+| Test domain | Defective images | Accuracy | Precision | Defect recall | F1 | ROC-AUC | Average precision | Missed defects | False alarms |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Class1 | 71 | 99.65% | 100.00% | 97.18% | 98.57% | 0.9962 | 0.9894 | 2 | 0 |
+| Class2 | 84 | 85.39% | 0.00% | 0.00% | 0.00% | 0.0674 | 0.0793 | 84 | 0 |
+| Class3 | 84 | 81.39% | 0.00% | 0.00% | 0.00% | 0.1722 | 0.0853 | 84 | 23 |
+
+The Class1 checkpoint missed every defect in both unseen domains at the fixed threshold. Class2's 85.39% accuracy equals the share of non-defective images because it predicted every image as non-defective. In Class3, all 23 defective predictions were false alarms. ROC-AUC below 0.5 in both domains shows that the scores also ranked defects poorly across thresholds.
+
+[Download the measured Class2 and Class3 metrics](outputs/cross_class_results.csv).
