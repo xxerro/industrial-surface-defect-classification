@@ -130,7 +130,6 @@ def run_experiment(config: dict, data: dict, epochs: int = 120, patience: int = 
     y_train_t = torch.tensor(data["y_train"], dtype=torch.float32)
     X_val_t = torch.tensor(data["X_val"], dtype=torch.float32)
     y_val_t = torch.tensor(data["y_val"], dtype=torch.float32)
-    X_test_t = torch.tensor(data["X_test"], dtype=torch.float32)
 
     # Positive class weight = (# non-defective) / (# defective) computed on training split only
     n_pos = float(np.sum(data["y_train"] == 1))
@@ -209,10 +208,13 @@ def run_experiment(config: dict, data: dict, epochs: int = 120, patience: int = 
     model.eval()
     with torch.no_grad():
         val_probs = model(X_val_t).numpy()
-        test_probs = model(X_test_t).numpy()
 
     val_final = evaluate_predictions(data["y_val"], val_probs)
-    test_final = evaluate_predictions(data["y_test"], test_probs)
+    test_final = None
+    if "X_test" in data:
+        with torch.no_grad():
+            test_probs = model(torch.tensor(data["X_test"], dtype=torch.float32)).numpy()
+        test_final = evaluate_predictions(data["y_test"], test_probs)
 
     return {
         "name": config["name"],

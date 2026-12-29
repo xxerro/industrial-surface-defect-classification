@@ -38,9 +38,8 @@ FIGURES_DIR = BASE_DIR / "outputs" / "figures"
 FIGURES_DIR.mkdir(parents=True, exist_ok=True)
 
 
-def load_best_checkpoint() -> tuple[dict, torch.nn.Module]:
+def load_best_checkpoint(ckpt_path: Path = MODELS_DIR / "best_mlp.pt") -> tuple[dict, torch.nn.Module]:
     """Load saved best MLP checkpoint and reconstruct the model in evaluation mode."""
-    ckpt_path = MODELS_DIR / "best_mlp.pt"
     if not ckpt_path.exists():
         raise FileNotFoundError(f"Checkpoint not found: {ckpt_path}. Run 04_train_mlp.py first.")
 

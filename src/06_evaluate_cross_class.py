@@ -14,17 +14,21 @@ training = importlib.import_module("04_train_mlp")
 evaluation = importlib.import_module("05_evaluate_demo")
 
 
-def find_test_dir(class_dir: Path) -> Path:
+def find_official_split(class_dir: Path, split: str) -> Path:
     matches = [
         path.parent.parent
         for path in class_dir.rglob("Labels.txt")
-        if path.parent.name == "Label" and path.parent.parent.name == "Test"
+        if path.parent.name == "Label" and path.parent.parent.name == split
     ]
     if len(matches) != 1:
         raise ValueError(
-            f"Expected one Test/Label/Labels.txt under {class_dir}, found {len(matches)}."
+            f"Expected one {split}/Label/Labels.txt under {class_dir}, found {len(matches)}."
         )
     return matches[0]
+
+
+def find_test_dir(class_dir: Path) -> Path:
+    return find_official_split(class_dir, "Test")
 
 
 def evaluate_class(test_dir: Path, checkpoint: dict, model) -> dict:
@@ -39,9 +43,13 @@ def evaluate_class(test_dir: Path, checkpoint: dict, model) -> dict:
         processed = evaluation.prep.preprocess_image(image, mode=checkpoint["mode"])
         features.append(evaluation.extract_checkpoint_features(processed, checkpoint))
 
-    scaled = evaluation.scale_features(np.stack(features), checkpoint)
+    return score_features(labels, np.stack(features), checkpoint, model)
+
+
+def score_features(labels: np.ndarray, features: np.ndarray, checkpoint: dict, model) -> dict:
+    scaled = evaluation.scale_features(features, checkpoint)
     if not np.isfinite(scaled).all():
-        raise ValueError(f"Non-finite features in {test_dir}.")
+        raise ValueError("Non-finite features in the evaluated split.")
     scores = evaluation.predict_probs(model, scaled)
     threshold = float(checkpoint.get("threshold", 0.5))
     metrics = training.evaluate_predictions(labels, scores, threshold)
@@ -50,7 +58,7 @@ def evaluate_class(test_dir: Path, checkpoint: dict, model) -> dict:
         "experiment": checkpoint["experiment_name"],
         "mode": checkpoint["mode"],
         "threshold": threshold,
-        "n_images": len(samples),
+        "n_images": len(labels),
         "n_defective": int(labels.sum()),
         **metrics,
         "average_precision": average_precision_score(labels, scores),

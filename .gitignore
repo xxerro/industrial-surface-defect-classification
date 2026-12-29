@@ -1,3 +1,4 @@
 /.venv/
 /data/external/
+/outputs/pooled_features/
 __pycache__/

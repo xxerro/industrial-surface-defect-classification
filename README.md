@@ -93,3 +93,31 @@ All three test splits contain 575 images. The same frozen `Exp1_Raw_MLP2_Adam` c
 The Class1 checkpoint missed every defect in both unseen domains at the fixed threshold. Class2's 85.39% accuracy equals the share of non-defective images because it predicted every image as non-defective. In Class3, all 23 defective predictions were false alarms. ROC-AUC below 0.5 in both domains shows that the scores also ranked defects poorly across thresholds.
 
 [Download the measured Class2 and Class3 metrics](outputs/cross_class_results.csv).
+
+## Train on Class1, Class2, and Class3 together
+
+The pooled experiment uses the same raw feature extractor, `[64, 32]` MLP, Adam configuration, weighted binary loss, and 0.50 threshold as the Class1 reference. It keeps the existing Class1 training and validation split. For each of Class2 and Class3, it makes a seeded, stratified 80/20 split of the official Train partition. The scaler is fit on the combined training rows, and early stopping uses only the combined validation rows. Each model is evaluated separately on each domain's original Test partition.
+
+Extract both original partitions for Class2 and Class3 under `data/external/` using the same layout as above. The bundled Class1 raw-feature table provides its training, validation, and test rows. The commands below save the additional raw feature tables and fit the pooled model.
+
+```sh
+python src/07_train_pooled_mlp.py extract --class 2 --split Train
+python src/07_train_pooled_mlp.py extract --class 2 --split Test
+python src/07_train_pooled_mlp.py extract --class 3 --split Train
+python src/07_train_pooled_mlp.py extract --class 3 --split Test
+python src/07_train_pooled_mlp.py fit
+```
+
+Pass `--data-root` to the extract commands if the archives were unpacked outside the repository. The fit command saves [the pooled checkpoint](outputs/models/pooled_mlp.pt) and [the six-row model comparison](outputs/pooled_model_comparison.csv).
+
+### Pooled model results
+
+The pooled run used 1,380 training images and 345 validation images, with epoch 67 selected by validation loss. Each test domain contains 575 images. Entries show the **Class1-only → pooled** result on the same test images and at the same decision threshold.
+
+| Test domain | Accuracy | Defect recall | F1 | ROC-AUC | Average precision | Missed defects | False alarms |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Class1 | 99.65% → 99.13% | 97.18% → 97.18% | 98.57% → 96.50% | 0.9962 → 0.9987 | 0.9894 → 0.9930 | 2 → 2 | 0 → 3 |
+| Class2 | 85.39% → 98.96% | 0.00% → 92.86% | 0.00% → 96.30% | 0.0674 → 0.9924 | 0.0793 → 0.9798 | 84 → 6 | 0 → 0 |
+| Class3 | 81.39% → 100.00% | 0.00% → 100.00% | 0.00% → 100.00% | 0.1722 → 1.0000 | 0.0853 → 1.0000 | 84 → 0 | 23 → 0 |
+
+Pooling reduced missed defects from 170 to 8 across the three test sets. It detected 78 of 84 Class2 defects and all 84 Class3 defects. Class1 kept the same two missed defects and gained three false alarms at the fixed threshold. Each texture domain was represented during pooled training, so these scores measure performance on held-out images from those domains.
