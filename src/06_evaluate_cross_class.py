@@ -1,9 +1,11 @@
-"""Evaluate the frozen Class1 model on official DAGM test splits."""
+"""Evaluate frozen MLP checkpoints on official DAGM test splits."""
 
 import argparse
 import importlib
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+import cv2
 import numpy as np
 import pandas as pd
 from sklearn.metrics import average_precision_score, confusion_matrix
@@ -31,19 +33,20 @@ def find_test_dir(class_dir: Path) -> Path:
     return find_official_split(class_dir, "Test")
 
 
-def evaluate_class(test_dir: Path, checkpoint: dict, model) -> dict:
+def extract_test_features(test_dir: Path, checkpoint: dict, workers: int) -> tuple[np.ndarray, np.ndarray]:
     samples = list(data_prep.iter_dagm_labels(test_dir))
     labels = np.array([label for _, label, _, _ in samples])
     if set(labels) != {0, 1}:
         raise ValueError(f"Expected both binary labels in {test_dir}.")
 
-    features = []
-    for _, _, image_path, _ in samples:
+    def extract(sample):
+        _, _, image_path, _ = sample
         image = evaluation.prep.read_gray_image(image_path)
         processed = evaluation.prep.preprocess_image(image, mode=checkpoint["mode"])
-        features.append(evaluation.extract_checkpoint_features(processed, checkpoint))
+        return evaluation.extract_checkpoint_features(processed, checkpoint)
 
-    return score_features(labels, np.stack(features), checkpoint, model)
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        return labels, np.stack(list(pool.map(extract, samples)))
 
 
 def score_features(labels: np.ndarray, features: np.ndarray, checkpoint: dict, model) -> dict:
@@ -73,8 +76,10 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--classes", type=int, nargs="+", choices=range(2, 11), required=True)
     parser.add_argument("--data-root", type=Path, default=evaluation.BASE_DIR / "data" / "external")
+    parser.add_argument("--compare-pooled", action="store_true", help="Score both saved MLPs.")
+    parser.add_argument("--workers", type=int, choices=range(1, 17), default=4)
     parser.add_argument(
-        "--output", type=Path, default=evaluation.BASE_DIR / "outputs" / "cross_class_results.csv"
+        "--output", type=Path, help="Override the output CSV path."
     )
     args = parser.parse_args()
     test_dirs = {
@@ -82,16 +87,36 @@ def main() -> None:
         for number in dict.fromkeys(args.classes)
     }
     checkpoint, model = evaluation.load_best_checkpoint()
+    models = [("Class1-only", checkpoint, model)]
+    filename = "cross_class_results.csv"
+    if args.compare_pooled:
+        pooled, pooled_model = evaluation.load_best_checkpoint(evaluation.MODELS_DIR / "pooled_mlp.pt")
+        if (
+            pooled["mode"] != checkpoint["mode"]
+            or pooled["feature_cols"] != checkpoint["feature_cols"]
+            or pooled.get("threshold", 0.5) != checkpoint.get("threshold", 0.5)
+        ):
+            raise ValueError("Expected both checkpoints to use the same features, mode, and threshold.")
+        models.append(("Pooled Class1-3", pooled, pooled_model))
+        filename = "unseen_class_comparison.csv"
+
+    cv2.setNumThreads(1)
     rows = []
     for name, test_dir in test_dirs.items():
         print(f"Evaluating {name} official Test split", flush=True)
-        rows.append({"dagm_class": name, **evaluate_class(test_dir, checkpoint, model)})
+        labels, features = extract_test_features(test_dir, checkpoint, args.workers)
+        for source, ckpt, fitted_model in models:
+            row = {"dagm_class": name}
+            if args.compare_pooled:
+                row["training_data"] = source
+            rows.append({**row, **score_features(labels, features, ckpt, fitted_model)})
 
     results = pd.DataFrame(rows)
-    args.output.parent.mkdir(parents=True, exist_ok=True)
-    results.to_csv(args.output, index=False, float_format="%.6f")
+    output = args.output or evaluation.BASE_DIR / "outputs" / filename
+    output.parent.mkdir(parents=True, exist_ok=True)
+    results.to_csv(output, index=False, float_format="%.6f")
     print(results.to_string(index=False))
-    print(f"Saved {args.output}")
+    print(f"Saved {output}")
 
 
 if __name__ == "__main__":

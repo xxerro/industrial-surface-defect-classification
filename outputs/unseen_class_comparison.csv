@@ -1,0 +1,5 @@
+dagm_class,training_data,experiment,mode,threshold,n_images,n_defective,accuracy,precision,recall,f1,roc_auc,average_precision,tn,fp,fn,tp
+Class4,Class1-only,Exp1_Raw_MLP2_Adam,raw,0.500000,575,68,0.838261,0.195122,0.117647,0.146789,0.552587,0.179131,474,33,60,8
+Class4,Pooled Class1-3,Pooled_Class1_Class2_Class3_Raw_MLP2_Adam,raw,0.500000,575,68,0.881739,0.000000,0.000000,0.000000,0.516881,0.115624,507,0,68,0
+Class5,Class1-only,Exp1_Raw_MLP2_Adam,raw,0.500000,575,80,0.860870,0.000000,0.000000,0.000000,0.737424,0.324126,495,0,80,0
+Class5,Pooled Class1-3,Pooled_Class1_Class2_Class3_Raw_MLP2_Adam,raw,0.500000,575,80,0.996522,1.000000,0.975000,0.987342,1.000000,1.000000,495,0,2,78

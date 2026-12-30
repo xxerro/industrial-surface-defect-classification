@@ -58,7 +58,7 @@ Source: [all six experiments](outputs/experiment_results.csv). The test metrics 
 
 ## Evaluate on other DAGM classes
 
-Download the desired class archives from the [official DAGM record](https://zenodo.org/records/12750201) and extract each one under `data/external/ClassN/`. Keep each class's original folder structure. The script locates the single `Test/Label/Labels.txt` below each class directory, including when the archive adds a nested class folder.
+The repository includes the original Test partitions for Class2 through Class5. For additional domains, download the desired archives from the [official DAGM record](https://zenodo.org/records/12750201) and extract each one under `data/external/ClassN/`. Keep each class's original folder structure. The script locates the single `Test/Label/Labels.txt` below each class directory, including when the archive adds a nested class folder.
 
 ```text
 data/external/
@@ -98,7 +98,7 @@ The Class1 checkpoint missed every defect in both unseen domains at the fixed th
 
 The pooled experiment uses the same raw feature extractor, `[64, 32]` MLP, Adam configuration, weighted binary loss, and 0.50 threshold as the Class1 reference. It keeps the existing Class1 training and validation split. For each of Class2 and Class3, it makes a seeded, stratified 80/20 split of the official Train partition. The scaler is fit on the combined training rows, and early stopping uses only the combined validation rows. Each model is evaluated separately on each domain's original Test partition.
 
-Extract both original partitions for Class2 and Class3 under `data/external/` using the same layout as above. The bundled Class1 raw-feature table provides its training, validation, and test rows. The commands below save the additional raw feature tables and fit the pooled model.
+The bundled Class2 and Class3 data under `data/external/` includes both original partitions. The bundled Class1 raw-feature table provides its training, validation, and test rows. The commands below save the additional raw feature tables and fit the pooled model.
 
 ```sh
 python src/07_train_pooled_mlp.py extract --class 2 --split Train
@@ -121,3 +121,24 @@ The pooled run used 1,380 training images and 345 validation images, with epoch 
 | Class3 | 81.39% → 100.00% | 0.00% → 100.00% | 0.00% → 100.00% | 0.1722 → 1.0000 | 0.0853 → 1.0000 | 84 → 0 | 23 → 0 |
 
 Pooling reduced missed defects from 170 to 8 across the three test sets. It detected 78 of 84 Class2 defects and all 84 Class3 defects. Class1 kept the same two missed defects and gained three false alarms at the fixed threshold. Each texture domain was represented during pooled training, so these scores measure performance on held-out images from those domains.
+
+## Evaluate both checkpoints on unseen Class4 and Class5
+
+Score the frozen Class1-only and pooled Class1–3 checkpoints on the original Class4 and Class5 Test sets. Both use the same raw feature extraction and 0.50 threshold. Each checkpoint uses its own saved training scaler. Class4 and Class5 are excluded from fitting, validation, and threshold selection.
+
+```sh
+python src/06_evaluate_cross_class.py --classes 4 5 --compare-pooled
+```
+
+The command writes [the unseen-domain comparison CSV](outputs/unseen_class_comparison.csv). The [bundled data and attribution](data/external/README.md) cover the partitions used for this experiment and the earlier pooled run.
+
+### Unseen-domain results
+
+Each test set has 575 images. The results below show **Class1-only → pooled Class1–3**. Both runs use the published checkpoints without updating weights, scalers, or the threshold. All 1,301 bundled Class4 and Class5 source files matched the original DAGM archives by file size and CRC.
+
+| Test domain | Defective images | Accuracy | Defect recall | F1 | ROC-AUC | Average precision | Missed defects | False alarms |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Class4 | 68 | 83.83% → 88.17% | 11.76% → 0.00% | 14.68% → 0.00% | 0.5526 → 0.5169 | 0.1791 → 0.1156 | 60 → 68 | 33 → 0 |
+| Class5 | 80 | 86.09% → 99.65% | 0.00% → 97.50% | 0.00% → 98.73% | 0.7374 → 1.0000 | 0.3241 → 1.0000 | 80 → 2 | 0 → 0 |
+
+The pooled checkpoint detected 78 of 80 defects on Class5 without false alarms. On Class4 it classified all 575 images as non-defective, so the higher accuracy came from predicting the majority class and it missed all 68 defects. Transfer varied substantially across the two unseen textures.
