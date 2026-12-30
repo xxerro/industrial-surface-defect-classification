@@ -172,3 +172,27 @@ The new checkpoint used 2,300 training images and 575 validation images. Early s
 | Class5 | 99.65% → 100.00% | 97.50% → 100.00% | 98.73% → 100.00% | 1.0000 → 1.0000 | 2 → 0 | 0 → 0 |
 
 Class4 went from detecting zero defects to detecting 39 of 68. That gain came with 221 false alarms and 15.00% precision. Across the five held-out tests, missed defects fell from 78 to 34, while false alarms rose from 3 to 227. The new model was trained with examples from all five texture domains.
+
+### Class4 validation threshold tuning
+
+The Class1–5 checkpoint and its scaler are fixed. The tuning script recreates the original Class4 validation split from its official Train partition. It selects the smallest threshold at or above 0.50 that cuts validation false alarms by at least half. Choosing the smallest qualifying threshold preserves as many detected defects as possible under that budget. The rule selected **0.5909712910652161**. On the 115 validation images, false alarms fell from **44 to 22** and detected defects fell from **13 to 8 of 16**.
+
+The selected threshold was frozen before evaluating the five original Test partitions. Entries show **0.50 → tuned**.
+
+| Test domain | Defects detected | False alarms | Defect recall | F1 |
+| --- | ---: | ---: | ---: | ---: |
+| Class1 | 71 → 71 of 71 | 4 → 4 | 100.00% → 100.00% | 97.26% → 97.26% |
+| Class2 | 79 → 78 of 84 | 2 → 2 | 94.05% → 92.86% | 95.76% → 95.12% |
+| Class3 | 84 → 84 of 84 | 0 → 0 | 100.00% → 100.00% | 100.00% → 100.00% |
+| Class4 | 39 → 26 of 68 | 221 → 124 | 57.35% → 38.24% | 23.78% → 23.85% |
+| Class5 | 80 → 80 of 80 | 0 → 0 | 100.00% → 100.00% | 100.00% → 100.00% |
+
+On Class4, the tuned threshold cut **97 false alarms (43.9%)** and missed **13 additional defects**. Class4 precision rose from 15.00% to 17.33%. Class2 missed one additional defect and the other three classes had identical confusion counts. ROC-AUC and average precision are unchanged because both operating points use the same underlying scores.
+
+After creating the feature tables listed above, reproduce the comparison with:
+
+```sh
+python src/08_tune_class4_threshold.py
+```
+
+[Validation selection and exact threshold](outputs/class4_threshold_selection.json) · [Full test comparison CSV](outputs/class4_threshold_comparison.csv)

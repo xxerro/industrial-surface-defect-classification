@@ -1,0 +1,40 @@
+{
+  "rule": "Smallest threshold at or above 0.50 that at least halves Class4 validation false positives",
+  "validation_false_positive_budget": 22,
+  "validation": {
+    "baseline": {
+      "experiment": "Pooled_Class1_to_Class5_Raw_MLP2_Adam",
+      "mode": "raw",
+      "threshold": 0.5,
+      "n_images": 115,
+      "n_defective": 16,
+      "accuracy": 0.591304347826087,
+      "precision": 0.22807017543859648,
+      "recall": 0.8125,
+      "f1": 0.3561643835616438,
+      "roc_auc": 0.6994949494949495,
+      "average_precision": 0.2510568629950285,
+      "tn": 55,
+      "fp": 44,
+      "fn": 3,
+      "tp": 13
+    },
+    "tuned": {
+      "experiment": "Pooled_Class1_to_Class5_Raw_MLP2_Adam",
+      "mode": "raw",
+      "threshold": 0.5909712910652161,
+      "n_images": 115,
+      "n_defective": 16,
+      "accuracy": 0.7391304347826086,
+      "precision": 0.26666666666666666,
+      "recall": 0.5,
+      "f1": 0.34782608695652173,
+      "roc_auc": 0.6994949494949495,
+      "average_precision": 0.2510568629950285,
+      "tn": 77,
+      "fp": 22,
+      "fn": 8,
+      "tp": 8
+    }
+  }
+}

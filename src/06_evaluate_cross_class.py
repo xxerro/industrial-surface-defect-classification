@@ -55,6 +55,10 @@ def score_features(labels: np.ndarray, features: np.ndarray, checkpoint: dict, m
         raise ValueError("Non-finite features in the evaluated split.")
     scores = evaluation.predict_probs(model, scaled)
     threshold = float(checkpoint.get("threshold", 0.5))
+    return score_predictions(labels, scores, checkpoint, threshold)
+
+
+def score_predictions(labels: np.ndarray, scores: np.ndarray, checkpoint: dict, threshold: float) -> dict:
     metrics = training.evaluate_predictions(labels, scores, threshold)
     tn, fp, fn, tp = confusion_matrix(labels, scores >= threshold, labels=[0, 1]).ravel()
     return {
