@@ -1,0 +1,11 @@
+dagm_class,training_data,experiment,mode,threshold,n_images,n_defective,accuracy,precision,recall,f1,roc_auc,average_precision,tn,fp,fn,tp
+Class1,Pooled Class1-3,Pooled_Class1_Class2_Class3_Raw_MLP2_Adam,raw,0.500000,575,71,0.991304,0.958333,0.971831,0.965035,0.998742,0.992979,501,3,2,69
+Class1,Pooled Class1-5,Pooled_Class1_to_Class5_Raw_MLP2_Adam,raw,0.500000,575,71,0.993043,0.946667,1.000000,0.972603,0.999609,0.997304,500,4,0,71
+Class2,Pooled Class1-3,Pooled_Class1_Class2_Class3_Raw_MLP2_Adam,raw,0.500000,575,84,0.989565,1.000000,0.928571,0.962963,0.992387,0.979822,491,0,6,78
+Class2,Pooled Class1-5,Pooled_Class1_to_Class5_Raw_MLP2_Adam,raw,0.500000,575,84,0.987826,0.975309,0.940476,0.957576,0.989477,0.970764,489,2,5,79
+Class3,Pooled Class1-3,Pooled_Class1_Class2_Class3_Raw_MLP2_Adam,raw,0.500000,575,84,1.000000,1.000000,1.000000,1.000000,1.000000,1.000000,491,0,0,84
+Class3,Pooled Class1-5,Pooled_Class1_to_Class5_Raw_MLP2_Adam,raw,0.500000,575,84,1.000000,1.000000,1.000000,1.000000,1.000000,1.000000,491,0,0,84
+Class4,Pooled Class1-3,Pooled_Class1_Class2_Class3_Raw_MLP2_Adam,raw,0.500000,575,68,0.881739,0.000000,0.000000,0.000000,0.516881,0.115624,507,0,68,0
+Class4,Pooled Class1-5,Pooled_Class1_to_Class5_Raw_MLP2_Adam,raw,0.500000,575,68,0.565217,0.150000,0.573529,0.237805,0.600331,0.162187,286,221,29,39
+Class5,Pooled Class1-3,Pooled_Class1_Class2_Class3_Raw_MLP2_Adam,raw,0.500000,575,80,0.996522,1.000000,0.975000,0.987342,1.000000,1.000000,495,0,2,78
+Class5,Pooled Class1-5,Pooled_Class1_to_Class5_Raw_MLP2_Adam,raw,0.500000,575,80,1.000000,1.000000,1.000000,1.000000,1.000000,1.000000,495,0,0,80

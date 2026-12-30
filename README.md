@@ -142,3 +142,33 @@ Each test set has 575 images. The results below show **Class1-only → pooled Cl
 | Class5 | 80 | 86.09% → 99.65% | 0.00% → 97.50% | 0.00% → 98.73% | 0.7374 → 1.0000 | 0.3241 → 1.0000 | 80 → 2 | 0 → 0 |
 
 The pooled checkpoint detected 78 of 80 defects on Class5 without false alarms. On Class4 it classified all 575 images as non-defective, so the higher accuracy came from predicting the majority class and it missed all 68 defects. Transfer varied substantially across the two unseen textures.
+
+## Train on Class1 through Class5
+
+The five-domain run uses the same raw features, MLP architecture, optimizer, and 0.50 decision threshold as the Class1–3 checkpoint. The Class1 validation split is carried forward. For Class2 through Class5, each original Train partition is split 80/20 with stratification and seed 42. The scaler is fitted on pooled training rows and the epoch is selected using pooled validation loss. The two saved models are scored on the same original Test images for each of the five domains.
+
+Run the four extraction commands in the Class1–3 section if you have yet to create those feature tables, then run:
+
+```sh
+python src/07_train_pooled_mlp.py extract --class 4 --split Train
+python src/07_train_pooled_mlp.py extract --class 4 --split Test
+python src/07_train_pooled_mlp.py extract --class 5 --split Train
+python src/07_train_pooled_mlp.py extract --class 5 --split Test
+python src/07_train_pooled_mlp.py fit --through-class 5
+```
+
+The command saves the [five-domain checkpoint](outputs/models/pooled_class1_to_5_mlp.pt) and [full comparison CSV](outputs/pooled_class1_to_5_comparison.csv).
+
+### Five-domain results
+
+The new checkpoint used 2,300 training images and 575 validation images. Early stopping selected epoch 50. Each original Test set contains 575 images. Entries show **Class1–3 → Class1–5** at the same 0.50 decision threshold.
+
+| Test domain | Accuracy | Defect recall | F1 | ROC-AUC | Missed defects | False alarms |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Class1 | 99.13% → 99.30% | 97.18% → 100.00% | 96.50% → 97.26% | 0.9987 → 0.9996 | 2 → 0 | 3 → 4 |
+| Class2 | 98.96% → 98.78% | 92.86% → 94.05% | 96.30% → 95.76% | 0.9924 → 0.9895 | 6 → 5 | 0 → 2 |
+| Class3 | 100.00% → 100.00% | 100.00% → 100.00% | 100.00% → 100.00% | 1.0000 → 1.0000 | 0 → 0 | 0 → 0 |
+| Class4 | 88.17% → 56.52% | 0.00% → 57.35% | 0.00% → 23.78% | 0.5169 → 0.6003 | 68 → 29 | 0 → 221 |
+| Class5 | 99.65% → 100.00% | 97.50% → 100.00% | 98.73% → 100.00% | 1.0000 → 1.0000 | 2 → 0 | 0 → 0 |
+
+Class4 went from detecting zero defects to detecting 39 of 68. That gain came with 221 false alarms and 15.00% precision. Across the five held-out tests, missed defects fell from 78 to 34, while false alarms rose from 3 to 227. The new model was trained with examples from all five texture domains.

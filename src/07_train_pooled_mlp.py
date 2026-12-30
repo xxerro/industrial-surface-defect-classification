@@ -1,4 +1,4 @@
-"""Train a binary MLP on the official DAGM Class1, Class2, and Class3 training splits."""
+"""Train a binary MLP on official DAGM training splits."""
 
 import argparse
 import importlib
@@ -69,11 +69,22 @@ def extract_split(args: argparse.Namespace) -> None:
 
 def fit_and_compare(args: argparse.Namespace) -> None:
     baseline, reference_model = evaluation.load_best_checkpoint()
+    config = CONFIG
+    reference_name = "Class1-only"
+    model_filename = "pooled_mlp.pt"
+    results_filename = "pooled_model_comparison.csv"
+    if args.through_class == 5:
+        baseline, reference_model = evaluation.load_best_checkpoint(evaluation.MODELS_DIR / "pooled_mlp.pt")
+        config = {**CONFIG, "name": "Pooled_Class1_to_Class5_Raw_MLP2_Adam"}
+        reference_name = "Pooled Class1-3"
+        model_filename = "pooled_class1_to_5_mlp.pt"
+        results_filename = "pooled_class1_to_5_comparison.csv"
+    external_classes = range(2, args.through_class + 1)
     columns = baseline["feature_cols"]
     class1 = pd.read_csv(args.class1_features)
     train_parts = [class1.loc[class1["split"].eq("train")]]
     val_parts = [class1.loc[class1["split"].eq("val")]]
-    for number in (2, 3):
+    for number in external_classes:
         official_train = pd.read_csv(feature_path(args.feature_dir, number, "Train"))
         train, val = train_test_split(
             official_train, test_size=0.20, stratify=official_train["label"], random_state=training.SEED
@@ -92,7 +103,7 @@ def fit_and_compare(args: argparse.Namespace) -> None:
         "y_val": val["label"].to_numpy(dtype=np.float32),
     }
     print(f"Fitting on {len(train)} training images with {len(val)} validation images.", flush=True)
-    run = training.run_experiment(CONFIG, data)
+    run = training.run_experiment(config, data)
     checkpoint = {
         "experiment_name": run["name"],
         "mode": run["mode"],
@@ -106,7 +117,7 @@ def fit_and_compare(args: argparse.Namespace) -> None:
         "state_dict": run["state_dict"],
         "threshold": float(baseline.get("threshold", 0.5)),
         "best_epoch": run["best_epoch"],
-        "training_domains": ["Class1", "Class2", "Class3"],
+        "training_domains": [f"Class{number}" for number in range(1, args.through_class + 1)],
         "training_count": len(train),
         "validation_count": len(val),
     }
@@ -116,14 +127,14 @@ def fit_and_compare(args: argparse.Namespace) -> None:
 
     # Load external test features only after model fitting and epoch selection have finished.
     test_sets = [class1.loc[class1["split"].eq("test")]]
-    test_sets.extend(pd.read_csv(feature_path(args.feature_dir, number, "Test")) for number in (2, 3))
+    test_sets.extend(pd.read_csv(feature_path(args.feature_dir, number, "Test")) for number in external_classes)
     rows = []
     for number, frame in enumerate(test_sets, start=1):
         labels = frame["label"].to_numpy(dtype=int)
         features = frame[columns].to_numpy(dtype=np.float32)
         for name, ckpt, model in (
-            ("Class1-only", baseline, reference_model),
-            ("Pooled Class1-3", checkpoint, pooled_model),
+            (reference_name, baseline, reference_model),
+            (f"Pooled Class1-{args.through_class}", checkpoint, pooled_model),
         ):
             rows.append({
                 "dagm_class": f"Class{number}",
@@ -134,9 +145,9 @@ def fit_and_compare(args: argparse.Namespace) -> None:
     args.output_dir.mkdir(parents=True, exist_ok=True)
     model_dir = args.output_dir / "models"
     model_dir.mkdir(exist_ok=True)
-    torch.save(checkpoint, model_dir / "pooled_mlp.pt")
+    torch.save(checkpoint, model_dir / model_filename)
     results = pd.DataFrame(rows)
-    results.to_csv(args.output_dir / "pooled_model_comparison.csv", index=False, float_format="%.6f")
+    results.to_csv(args.output_dir / results_filename, index=False, float_format="%.6f")
     print(f"Selected epoch {run['best_epoch']} by validation loss.")
     print(results.to_string(index=False))
 
@@ -145,12 +156,13 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
     extract = commands.add_parser("extract", help="Extract raw features for one external split.")
-    extract.add_argument("--class", dest="dagm_class", type=int, choices=(2, 3), required=True)
+    extract.add_argument("--class", dest="dagm_class", type=int, choices=range(2, 6), required=True)
     extract.add_argument("--split", choices=("Train", "Test"), required=True)
     extract.add_argument("--data-root", type=Path, default=BASE_DIR / "data" / "external")
     extract.add_argument("--workers", type=int, choices=range(1, 17), default=4)
     extract.set_defaults(run=extract_split)
     fit = commands.add_parser("fit", help="Train the pooled MLP and score both checkpoints.")
+    fit.add_argument("--through-class", type=int, choices=(3, 5), default=3)
     fit.add_argument("--class1-features", type=Path, default=evaluation.FEATURES_DIR / "features_raw.csv")
     fit.add_argument("--output-dir", type=Path, default=BASE_DIR / "outputs")
     fit.set_defaults(run=fit_and_compare)

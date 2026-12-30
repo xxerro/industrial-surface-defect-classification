@@ -6,7 +6,7 @@ These files come from *Weakly Supervised Learning for Industrial Optical Inspect
 | --- | --- | --- |
 | Class2 | Train, Test | Pooled training and evaluation |
 | Class3 | Train, Test | Pooled training and evaluation |
-| Class4 | Test | Evaluation on an unseen texture domain |
-| Class5 | Test | Evaluation on an unseen texture domain |
+| Class4 | Train, Test | Class1–5 pooled training and evaluation |
+| Class5 | Train, Test | Class1–5 pooled training and evaluation |
 
 Each partition contains 575 source images and its original `Label` directory. The image files, binary labels, and accompanying masks are included as distributed by the mirror. The enclosing directory layout and selection of partitions are the only packaging changes. Class1 is bundled separately under [data/raw/Class1](../raw/Class1).
